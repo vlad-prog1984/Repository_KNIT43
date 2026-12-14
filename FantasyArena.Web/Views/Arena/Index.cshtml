@@ -1,0 +1,321 @@
+@model ArenaViewModel
+@{
+    ViewData["Title"] = Model.ArenaName;
+}
+
+<section class="arena-banner card">
+    <div class="arena-banner-text">
+        <h1>@Model.ArenaName</h1>
+        <p class="status-banner @(Model.BattleStatus == BattleStatus.Finished ? "status-winner" : "")">
+            @Model.StatusBanner
+        </p>
+    </div>
+    <div class="arena-banner-badges">
+        @if (Model.BattleStatus == BattleStatus.Setup)
+        {
+            <span class="round-pill round-setup">Підготовка дуелі</span>
+        }
+        else if (Model.BattleStatus == BattleStatus.InProgress)
+        {
+            <span class="round-pill round-active">Раунд @Model.CurrentRound</span>
+            <span class="turn-pill">Хід: @Model.ActiveAttackerName</span>
+        }
+        else
+        {
+            <span class="round-pill round-finished">Завершено · Раунд @Model.CurrentRound</span>
+        }
+    </div>
+</section>
+
+@if (Model.BattleStatus == BattleStatus.Setup)
+{
+    <section class="setup-section">
+        <form asp-controller="Arena" asp-action="StartBattle" method="post" class="setup-form">
+            <div class="card arena-name-card">
+                <label for="ArenaName" class="field-label">Назва арени</label>
+                <input id="ArenaName" name="ArenaName" type="text" class="text-input"
+                       value="@Model.ArenaName" maxlength="60" placeholder="Цитадель Тіней — Web Арена" />
+            </div>
+
+            <div class="setup-grid">
+                <div class="card fighter-setup-card fighter-slot-1">
+                    <div class="card-header-row">
+                        <h2>Боєць 1</h2>
+                        <span class="slot-badge slot-1-badge">Перший хід</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="Hero1Name" class="field-label">Ім'я героя</label>
+                        <input id="Hero1Name" name="Hero1Name" type="text" class="text-input"
+                               value="@Model.SelectedHero1Name" maxlength="32" required />
+                    </div>
+
+                    <div class="form-group">
+                        <label for="Hero1Class" class="field-label">Клас героя</label>
+                        <select id="Hero1Class" name="Hero1Class" class="select-input">
+                            @foreach (var heroClass in Model.AvailableHeroClasses)
+                            {
+                                <option value="@heroClass.Key" selected="@(heroClass.Key == Model.SelectedHero1Class)">
+                                    @heroClass.DisplayName (HP: @heroClass.MaxHealth, Атака: @heroClass.BaseAttack, Броня: @heroClass.Armor)
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="Hero1Weapon" class="field-label">Стартова зброя</label>
+                        <select id="Hero1Weapon" name="Hero1Weapon" class="select-input">
+                            @foreach (var weapon in Model.AvailableWeapons)
+                            {
+                                <option value="@weapon.Name" selected="@(weapon.Name == Model.SelectedHero1Weapon)">
+                                    @weapon.StatsDescription
+                                </option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <div class="card fighter-setup-card fighter-slot-2">
+                    <div class="card-header-row">
+                        <h2>Боєць 2</h2>
+                        <span class="slot-badge slot-2-badge">Контратака</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="Hero2Name" class="field-label">Ім'я героя</label>
+                        <input id="Hero2Name" name="Hero2Name" type="text" class="text-input"
+                               value="@Model.SelectedHero2Name" maxlength="32" required />
+                    </div>
+
+                    <div class="form-group">
+                        <label for="Hero2Class" class="field-label">Клас героя</label>
+                        <select id="Hero2Class" name="Hero2Class" class="select-input">
+                            @foreach (var heroClass in Model.AvailableHeroClasses)
+                            {
+                                <option value="@heroClass.Key" selected="@(heroClass.Key == Model.SelectedHero2Class)">
+                                    @heroClass.DisplayName (HP: @heroClass.MaxHealth, Атака: @heroClass.BaseAttack, Броня: @heroClass.Armor)
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="Hero2Weapon" class="field-label">Стартова зброя</label>
+                        <select id="Hero2Weapon" name="Hero2Weapon" class="select-input">
+                            @foreach (var weapon in Model.AvailableWeapons)
+                            {
+                                <option value="@weapon.Name" selected="@(weapon.Name == Model.SelectedHero2Weapon)">
+                                    @weapon.StatsDescription
+                                </option>
+                            }
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="class-guide-grid">
+                @foreach (var heroClass in Model.AvailableHeroClasses)
+                {
+                    <div class="card class-guide-card @(heroClass.Key == "Mage" ? "guide-mage" : "guide-warrior")">
+                        <div class="guide-title-row">
+                            <span class="class-badge @(heroClass.Key == "Mage" ? "badge-mage" : "badge-warrior")">
+                                @heroClass.DisplayName
+                            </span>
+                            <span class="guide-stats">
+                                HP @heroClass.MaxHealth · Атака @heroClass.BaseAttack · Броня @heroClass.Armor
+                            </span>
+                        </div>
+                        <p class="guide-trait">@heroClass.SpecialTrait</p>
+                    </div>
+                }
+            </div>
+
+            <div class="setup-actions">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    ⚔ Розпочати дуель
+                </button>
+            </div>
+        </form>
+    </section>
+}
+else if (Model.Hero1 != null && Model.Hero2 != null)
+{
+    <section class="battle-grid">
+        @{
+            HeroCardViewModel[] fighters = [Model.Hero1, Model.Hero2];
+        }
+
+        @for (int i = 0; i < fighters.Length; i++)
+        {
+            var hero = fighters[i];
+            bool isActiveTurn = Model.BattleStatus == BattleStatus.InProgress && Model.ActiveTurnSlot == hero.SlotIndex;
+            bool isWinner = Model.BattleStatus == BattleStatus.Finished && hero.IsAlive;
+            bool isDefeated = !hero.IsAlive;
+
+            if (i == 1)
+            {
+                <div class="card controls-card">
+                    <div class="vs-emblem">VS</div>
+
+                    @if (Model.BattleStatus == BattleStatus.InProgress)
+                    {
+                        <div class="turn-indicator">
+                            <span class="turn-label">Активний хід</span>
+                            <strong>@Model.ActiveAttackerName</strong>
+                        </div>
+                    }
+                    else if (!string.IsNullOrEmpty(Model.WinnerName))
+                    {
+                        <div class="winner-box">
+                            <span class="winner-label">Переможець дуелі</span>
+                            <strong>🏆 @Model.WinnerName</strong>
+                        </div>
+                    }
+
+                    <form asp-controller="Arena" asp-action="Attack" method="post" class="control-form">
+                        <button type="submit" class="btn btn-attack" disabled="@(!Model.CanAttack)">
+                            ⚔ Атакувати (@(Model.CanAttack ? Model.ActiveAttackerName : "Завершено"))
+                        </button>
+                    </form>
+
+                    <form asp-controller="Arena" asp-action="Reset" method="post" class="control-form">
+                        <button type="submit" class="btn btn-secondary">
+                            ↺ Нова дуель / Скинути
+                        </button>
+                    </form>
+                </div>
+            }
+
+            <article class="card hero-card @(isActiveTurn ? "hero-active-turn" : "") @(isWinner ? "hero-winner" : "") @(isDefeated ? "hero-defeated" : "")">
+                <div class="hero-card-header">
+                    <div>
+                        <h2 class="hero-name">@hero.Name</h2>
+                        <div class="hero-status-tags">
+                            <span class="class-badge @(hero.IsMage ? "badge-mage" : "badge-warrior")">@hero.HeroClass</span>
+                            @if (isActiveTurn)
+                            {
+                                <span class="state-badge state-turn">⚡ Хід атаки</span>
+                            }
+                            else if (isWinner)
+                            {
+                                <span class="state-badge state-win">🏆 Переможець</span>
+                            }
+                            else if (isDefeated)
+                            {
+                                <span class="state-badge state-ko">✖ Переможений</span>
+                            }
+                            @if (hero.IsBerserkActive)
+                            {
+                                <span class="state-badge state-rage">🔥 Берсерк (+@hero.RageBonus)</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stat-bar-block">
+                    <div class="stat-bar-label">
+                        <span>Здоров'я (HP)</span>
+                        <strong>@hero.Health / @hero.MaxHealth</strong>
+                    </div>
+                    <div class="progress-track" role="progressbar" aria-valuenow="@hero.Health" aria-valuemin="0" aria-valuemax="@hero.MaxHealth">
+                        <div class="progress-fill @hero.HealthBarSeverity" style="width: @(hero.HealthPercent)%"></div>
+                    </div>
+                </div>
+
+                @if (hero.IsMage)
+                {
+                    <div class="stat-bar-block">
+                        <div class="stat-bar-label">
+                            <span>Мана (MP)</span>
+                            <strong>@hero.Mana / @hero.MaxMana</strong>
+                        </div>
+                        <div class="progress-track" role="progressbar" aria-valuenow="@hero.Mana" aria-valuemin="0" aria-valuemax="@hero.MaxMana">
+                            <div class="progress-fill mp-bar" style="width: @(hero.ManaPercent)%"></div>
+                        </div>
+                    </div>
+                }
+
+                <div class="hero-metrics">
+                    <div class="metric-chip">
+                        <span>Базова атака</span>
+                        <strong>@hero.BaseAttack</strong>
+                    </div>
+                    <div class="metric-chip">
+                        <span>Броня</span>
+                        <strong>@hero.Armor</strong>
+                    </div>
+                    <div class="metric-chip metric-bonus">
+                        <span>Бонус зброї</span>
+                        <strong>+@hero.AttackBonus</strong>
+                    </div>
+                </div>
+
+                @if (hero.EquippedWeapon != null)
+                {
+                    <div class="weapon-panel">
+                        <div class="weapon-panel-header">
+                            <span class="weapon-title">@hero.EquippedWeapon.Name</span>
+                            <span class="weapon-type-tag @(hero.EquippedWeapon.Type == DamageType.Magical ? "type-magic" : "type-phys")">
+                                @hero.EquippedWeapon.TypeLabel
+                            </span>
+                        </div>
+                        <div class="weapon-stats-row">
+                            <span>Фіз.: <strong>+@hero.EquippedWeapon.DamageBonus</strong></span>
+                            <span>Маг.: <strong>+@hero.EquippedWeapon.MagicBonus</strong></span>
+                            <span>Крит: <strong>+@hero.EquippedWeapon.CritChanceBonus%</strong></span>
+                        </div>
+                    </div>
+                }
+
+                @if (Model.BattleStatus == BattleStatus.InProgress && hero.AvailableWeapons.Count > 1)
+                {
+                    <form asp-controller="Arena" asp-action="EquipWeapon" method="post" class="equip-form">
+                        <input type="hidden" name="heroSlot" value="@hero.SlotIndex" />
+                        <label for="weapon-slot-@hero.SlotIndex" class="field-label-sm">Змінити зброю з інвентарю:</label>
+                        <div class="equip-row">
+                            <select id="weapon-slot-@hero.SlotIndex" name="weaponName" class="select-input select-sm">
+                                @foreach (var w in hero.AvailableWeapons)
+                                {
+                                    <option value="@w.Name" selected="@w.IsEquipped">
+                                        @w.Name (+@w.EffectiveBonus синергія)
+                                    </option>
+                                }
+                            </select>
+                            <button type="submit" class="btn btn-outline btn-sm">Взяти</button>
+                        </div>
+                    </form>
+                }
+            </article>
+        }
+    </section>
+
+    <section class="card log-card">
+        <div class="log-header">
+            <h3>Журнал бою (Combat Log)</h3>
+            <span class="log-count">@Model.CombatLog.Count запис(ів)</span>
+        </div>
+        <div id="combat-log-scroll" class="combat-log">
+            @foreach (string entry in Model.CombatLog)
+            {
+                string lineClass = entry.StartsWith("===") ? "log-line-accent"
+                    : entry.StartsWith("ПЕРЕМОЖЕЦЬ") ? "log-line-win"
+                    : entry.StartsWith("[Спорядження]") ? "log-line-equip"
+                    : entry.StartsWith("[Раунд") ? "log-line-turn"
+                    : "log-line-muted";
+
+                <div class="log-line @lineClass">@entry</div>
+            }
+        </div>
+    </section>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            const logEl = document.getElementById("combat-log-scroll");
+            if (logEl) {
+                logEl.scrollTop = logEl.scrollHeight;
+            }
+        })();
+    </script>
+}

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — FantasyArena Web</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a class="brand" asp-controller="Arena" asp-action="Index">
+                <span class="brand-icon" aria-hidden="true">⚔</span>
+                <span class="brand-text">
+                    <strong>FantasyArena</strong>
+                    <small>ASP.NET Core MVC</small>
+                </span>
+            </a>
+            <div class="header-meta">
+                <span class="tech-pill">.NET 10 · MVC</span>
+                <span class="tech-pill">Shared Domain</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="container main-content">
+        @RenderBody()
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <span>FantasyArena Web Simulator · Repository_KNIT43</span>
+            <span>Спільна доменна модель: Console · WPF · ASP.NET Core MVC</span>
+        </div>
+    </footer>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
